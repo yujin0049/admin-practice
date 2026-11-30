@@ -143,3 +143,14 @@ html{scroll-padding-top:calc(72px + env(safe-area-inset-top))}
 
 .doc textarea{white-space:pre-wrap;overflow-x:hidden}
 .otext{min-width:0}
+
+/* ===== v03: 근거·확인 필요 표시 ===== */
+.chk{display:inline-block;font-size:12px;font-weight:800;color:#92400e;background:#fef3c7;border:1px solid #fcd34d;border-radius:6px;padding:0 6px;white-space:nowrap}
+.ex{display:inline-block;font-size:12px;font-weight:800;color:#475569;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;padding:0 6px;white-space:nowrap}
+.src{font-size:13px;color:var(--mute)}
+.basis{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fafbff}
+.basis summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;color:var(--blue)}
+.rule-list{padding-left:18px;margin:6px 0 10px}
+.rule-li{margin-bottom:8px;font-size:14px}
+.rules li.pend{background:#fffbeb}
+.more-q{margin:16px 0 8px}

@@ -58,14 +58,14 @@ async function audit(p, label) {
     if (SHOT !== '-' && v.name === '390x844') await p.screenshot({ path: SHOT + '01_처음화면.png' });
     await audit(p, v.name + ' 처음화면');
     await p.goto(BASE + '#/help'); await audit(p, v.name + ' 도움말');
-    for (let i = 1; i <= 12; i++) { await p.goto(BASE + '#/task/t' + i); await p.waitForSelector('#ws > *'); await audit(p, v.name + ' t' + i); }
+    for (let i = 1; i <= 16; i++) { await p.goto(BASE + '#/task/t' + i); await p.waitForSelector('#ws > *'); await audit(p, v.name + ' t' + i); }
 
     // --- 흐름: t1 (탭으로 작성)
     await p.goto(BASE + '#/task/t1'); await p.waitForSelector('#f-add');
-    for (const type of ['지출품의', '원인행위']) {
-      await p.select('#f-type', type); await p.select('#f-cat', '임차료');
-      await p.$eval('#f-amt', e => e.value = ''); await tap(p, '#f-amt'); await p.type('#f-amt', '1,650,000');
-      await p.select('#f-ap', '원장'); await tap(p, '#f-add');
+    for (const type of ['지출품의', '원인행위', '검수', '지출결의']) {
+      await p.select('#f-type', type); await p.select('#f-dept', '학과·교육원'); await p.select('#f-cat', '임차료');
+      await p.$eval('#f-amt', e => e.value = ''); await tap(p, '#f-amt'); await p.type('#f-amt', '1,200,000');
+      await tap(p, '#f-add');
     }
     await tap(p, '#submit'); await p.waitForSelector('.score b');
     log(await p.$eval('.score b', e => e.textContent) === '100점', v.name + ' t1 흐름 100점');
@@ -77,44 +77,50 @@ async function audit(p, label) {
       await p.evaluate(() => window.scrollBy(0, -60));
       await p.screenshot({ path: SHOT + '03_채점결과.png' });
     }
-    // 지출결의 추가 → 감점
-    await p.select('#f-type', '지출결의'); await tap(p, '#f-add'); await tap(p, '#submit');
-    log(await p.$eval('.score b', e => e.textContent) === '75점', v.name + ' t1 자금 전 지출결의 → 75점');
+    // 지급명령까지 추가 → 감점 (주체 확인 필요라 이 과제에선 지출결의까지)
+    await p.select('#f-type', '지급명령'); await tap(p, '#f-add'); await tap(p, '#submit');
+    log(await p.$eval('.score b', e => e.textContent) !== '100점', v.name + ' t1 지급명령까지 넣으면 감점');
+    log(await p.$$eval('#result li.pend', a => a.length) >= 1, v.name + ' t1 확인 필요 항목이 🟡로 표시(채점 안 함)');
 
-    // --- t9: 직접 타이핑 + 두 칸 버튼
-    await p.goto(BASE + '#/task/t9'); await p.waitForSelector('#doc-text');
-    await p.evaluate(() => {
+    // --- t13: 직접 고치기 + 두 칸 버튼
+    await p.goto(BASE + '#/task/t13'); await p.waitForSelector('#doc-text');
+    const caret = (fn) => p.evaluate(fn);
+    await caret(() => {
       const ta = document.getElementById('doc-text');
-      ta.value = ta.value.replace('(2026.10.5.)', '(2026. 10. 5.)').replace('2026년 10월 23일(금) 오후 2시', '2026. 10. 23.(금) 14:00')
-        .replace('1,650,000원(일백육십오만원)', '금1,650,000원(금일백육십오만원)').replace('붙임 버스 임차 견적서 1부', '붙임버스 임차 견적서 1부.끝.');
+      ta.value = ta.value.replace('(2026.10.05.)', '(2026. 10. 5.)').replace('2026년 10월 23일(금) 오전 9시', '2026. 10. 23.(금) 09:00')
+        .replace('1,200,000원(일백이십만원)', '금1,200,000원(금일백이십만원)').replace('붙임 1. 버스 임차 견적서 1부', '붙임1. 버스 임차 견적서 1부.')
+        .replace('2. 참가자 명단 1부. 끝.', '2. 참가자 명단 1부.끝.');
       ta.dispatchEvent(new Event('input'));
       const i = ta.value.indexOf('붙임') + 2; ta.focus(); ta.selectionStart = ta.selectionEnd = i;
     });
     await tap(p, '#two-sp');
-    await p.evaluate(() => { const ta = document.getElementById('doc-text'); const i = ta.value.indexOf('1부.') + 3; ta.focus(); ta.selectionStart = ta.selectionEnd = i; });
+    for (let k = 0; k < 3; k++) { await caret(() => { const ta = document.getElementById('doc-text'); const i = ta.value.lastIndexOf('\n') + 1; ta.focus(); ta.selectionStart = ta.selectionEnd = i; }); await tap(p, '#two-sp'); }
+    await caret(() => { const ta = document.getElementById('doc-text'); const i = ta.value.lastIndexOf('1부.') + 3; ta.focus(); ta.selectionStart = ta.selectionEnd = i; });
     await tap(p, '#two-sp');
     await tap(p, '#submit');
-    log(await p.$eval('.score b', e => e.textContent) === '100점', v.name + ' t9 두 칸 버튼으로 고쳐서 100점');
+    log(await p.$eval('.score b', e => e.textContent) === '100점', v.name + ' t13 두 칸 버튼으로 붙임 2개 맞춰서 100점');
     if (SHOT !== '-' && v.name === '375x667') { await p.evaluate(() => window.scrollTo(0, document.querySelector('.work').offsetTop - 70)); await p.screenshot({ path: SHOT + '04_공문고치기_375.png' }); }
 
-    // --- t11 순서 (탭)
-    await p.goto(BASE + '#/task/t11'); await p.waitForSelector('.order');
+    // --- t15 순서 (탭)
+    await p.goto(BASE + '#/task/t15'); await p.waitForSelector('.order');
     const order = () => p.$$eval('.order .oid', a => a.map(x => x.textContent).join(''));
     const target = 'ABDCE';
     for (let i = 0; i < 5; i++) { let j = (await order()).indexOf(target[i]); while (j > i) { await tap(p, `[data-up="${j}"]`); j--; } }
     await p.select('.field[data-f="cdate"] select', '10.30.(금)'); await tap(p, '#submit');
-    log(await p.$eval('.score b', e => e.textContent) === '100점', v.name + ' t11 순서 정렬 100점');
+    log(await p.$eval('.score b', e => e.textContent) === '100점', v.name + ' t15 순서 정렬 100점');
     if (SHOT !== '-' && v.name === '390x844') { await p.evaluate(() => window.scrollTo(0, document.querySelector('.work').offsetTop - 70)); await p.screenshot({ path: SHOT + '05_일정순서.png' }); }
 
     // --- 나머지는 모범답안 채우기 버튼으로
-    for (const id of ['t2', 't3', 't4', 't5', 't6', 't7', 't8', 't10', 't12']) {
+    for (const id of ['t2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 't10', 't11', 't12', 't14', 't16']) {
       await p.goto(BASE + '#/task/' + id); await p.waitForSelector('#submit');
       await tap(p, '#submit'); await tap(p, '#show-sample'); await tap(p, '#fill-sample'); await tap(p, '#submit');
       log(await p.$eval('.score b', e => e.textContent) === '100점', v.name + ' ' + id + ' 모범답안 채워서 100점');
     }
+    await p.goto(BASE + '#/help'); await p.waitForSelector('.rule-list');
+    log(await p.$$eval('.rule-list .chk', a => a.length) >= 5, v.name + ' 도움말에 확인 필요 표시');
     await p.goto(BASE + '#/'); await p.waitForSelector('.stats');
     const st = await p.$eval('.stats', e => e.innerText.replace(/\s+/g, ' '));
-    log(/12 \/ 12/.test(st), v.name + ' 진행기록 저장: ' + st);
+    log(/16 \/ 16/.test(st), v.name + ' 진행기록 저장: ' + st);
     if (SHOT !== '-' && v.name === '390x844') await p.screenshot({ path: SHOT + '06_진행기록.png' });
 
     // --- 오프라인: 서비스 워커
@@ -122,7 +128,7 @@ async function audit(p, label) {
       const swOk = await p.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; });
       await new Promise(r => setTimeout(r, 800));
       await p.setOfflineMode(true);
-      await p.goto(BASE + 'index.html#/task/t6', { waitUntil: 'load' }).catch(e => errors.push('offline nav ' + e.message));
+      await p.goto(BASE + 'index.html#/task/t11', { waitUntil: 'load' }).catch(e => errors.push('offline nav ' + e.message));
       const ok = await p.waitForSelector('#ws .fields', { timeout: 5000 }).then(() => true).catch(() => false);
       log(swOk && ok, v.name + ' 오프라인(비행기 모드)에서도 열림');
       await p.goto(BASE, { waitUntil: 'load' }).catch(() => {});
