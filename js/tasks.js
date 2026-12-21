@@ -1,12 +1,8 @@
-/* 행정업무 연습장 v03 - 과제·채점 규칙
-   규칙은 실제 업무 규칙(노션 기록·담당 봇 확인·공개 법령)만 쓰고, 확인 안 된 것은 「확인 필요」로 표시해요.
-   사람 이름·금액·문서번호는 모두 연습용 가짜예요.
-   브라우저(window.PRACTICE)와 node 테스트(module.exports) 둘 다에서 쓰여요. */
+/* 행정업무 연습장 v03 - 과제·채점. 브라우저와 node 테스트에서 같이 써요. */
 (function (root) {
   'use strict';
   var VERSION = 'v03';
 
-  // ---------- 도우미 ----------
   function num(v) {
     if (v === null || v === undefined) return NaN;
     var s = String(v).replace(/[,\s원명]/g, '');
@@ -32,7 +28,6 @@
     return !!m && normKo(m[1]) === normKo(korean(n));
   }
   function amountText(n) { return '금' + Number(n).toLocaleString('ko-KR') + '원(금' + korean(n) + '원)'; }
-  // 화면 칸 수(한글·전각 = 2칸)로 위치 비교
   function col(str, idx) { if (idx < 0) return -1; var w = 0; for (var i = 0; i < idx; i++) w += /[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(str[i]) ? 2 : 1; return w; }
   function rule(name, pass, okMsg, failMsg) { return { rule: name, pass: !!pass, explain: pass ? okMsg : failMsg }; }
   function pending(name, msg) { return { rule: name, pass: null, pending: true, explain: msg }; }
@@ -45,10 +40,7 @@
   }
   var ox = function (b) { return b ? '<span class="o">O</span>' : '<span class="x">X</span>'; };
   var CHECK = '<span class="chk">확인 필요</span>';
-  var EX = '<span class="ex">예시</span>';
 
-  // ---------- 규칙 목록 (근거 표시용) ----------
-  // src: 노션(봇 규칙 정리 등) / 담당 봇 확인 / 법령 / 학교 내부 기준 / 확인 필요 / 예시
   var RULES = {
     R1: { t: '지출 기본 순서: 지출품의 → 원인행위 → 검수 → 지출결의 → 지급명령', s: '노션 「봇 규칙 정리」 지출단계 리마인더' },
     R2: { t: '물품 구입 순서: 품의 → (계약) → 원인행위 → 납품 → 검수 → 지출결의 → 지급명령. 원인행위는 납품 전', s: '노션 「봇 규칙 정리」 + 지출단계 리마인더 정정(10.18.)' },
@@ -93,13 +85,10 @@
 
   var DISCLAIMER = '규칙은 노션 업무 기록·담당 봇 확인·공개 법령에서 가져왔어요. 「확인 필요」가 붙은 건 아직 확정되지 않은 거라 담당자에게 확인하세요. 이름·금액·문서는 모두 연습용 가짜예요.';
 
-  // ---------- 선택지 ----------
   var DOC_TYPES = ['지출품의', '제반사항 제공', '구입 의뢰', '계약', '원인행위', '납품', '검수', '지급 및 지출 의뢰', '지출결의', '지급명령'];
   var DEPTS = ['학과·교육원', '글로컬센터', '행정지원과'];
   var CATEGORIES = ['임차료', '공공요금 및 제세', '강사료', '기자재', '재료비', '기숙사 운영비'];
 
-  // ---------- 지출 단계 채점기 ----------
-  // cfg.variants: 허용되는 순서 목록 [[{type, dept}], ...]  cfg.category/amount 는 없으면 채점 안 함
   function makeExpenseGrader(cfg) {
     return function (ans) {
       ans = ans || {};
@@ -152,8 +141,6 @@
   }
   function steps(list, dept) { return list.map(function (x) { return typeof x === 'string' ? { type: x, dept: dept } : x; }); }
 
-  // ===== 과제 데이터 =====
-  // t1 견학 버스 (학과 직접)
   var c1 = {
     variants: [steps(['지출품의', '원인행위', '검수', '지출결의'], '학과·교육원')],
     orderText: '지출품의 → 원인행위 → 검수 → 지출결의 (모두 학과)',
@@ -163,7 +150,6 @@
     amount: 1200000, amountWhy: '버스 2대 × 600,000원(가상 금액)',
     pendings: [['지급명령 주체', '견학 경비의 지급명령을 누가 하는지는 확인 필요예요. 담당자에게 물어보고 기록해 두세요.'], ['1,000만원 미만 결재선', '이 금액은 1,000만원 미만이라 「일반 결재선」인데, 최종결재자가 누구인지는 확인 필요예요.']]
   };
-  // t2 글로컬 강사료
   var c2 = {
     variants: [steps([{ type: '검수', dept: '학과·교육원' }, { type: '지급 및 지출 의뢰', dept: '학과·교육원' }, { type: '원인행위', dept: '글로컬센터' }, { type: '지출결의', dept: '글로컬센터' }, { type: '지급명령', dept: '글로컬센터' }])],
     orderText: '검수(강의확인서 확정, 교육원) → 지급 및 지출 의뢰(교육원) → 원인행위(글로컬센터) → 지출결의(글로컬센터) → 지급명령(글로컬센터)',
@@ -182,7 +168,6 @@
       ];
     }
   };
-  // t5 물품 구입 (학과 일반 예산)
   var c5 = {
     variants: [steps(['지출품의', '원인행위', '납품', '검수', '지출결의', '지급명령']), steps(['지출품의', '계약', '원인행위', '납품', '검수', '지출결의', '지급명령'])],
     optional: ['계약'],
@@ -198,7 +183,6 @@
     },
     pendings: [['일반 물품 예산과목', '30만원 이하 사무용품의 정확한 예산과목 이름은 확인 필요라 채점하지 않아요.']]
   };
-  // t6 글로컬 재료비
   var c6 = {
     variants: [steps(['제반사항 제공', '원인행위'], '학과·교육원')],
     orderText: '제반사항 제공 → 원인행위 (학과·교육원은 여기까지)',
@@ -213,7 +197,6 @@
       ];
     }
   };
-  // t7 입금 전 운영비
   var c7 = {
     variants: [steps(['지출품의'], '학과·교육원')],
     orderText: '지출품의만 (입금 전)',
@@ -229,7 +212,6 @@
     }
   };
 
-  // t3 예산과목·기자재
   var t3items = [
     { id: 'b1', name: '견학 버스 임차', q: 'cat' , a: '임차료' },
     { id: 'b2', name: '견학 여행자보험', q: 'cat', a: '공공요금 및 제세' },
@@ -240,7 +222,6 @@
   ];
   var t3eqSum = t3items.filter(function (i) { return i.a === '기자재'; }).reduce(function (s, i) { return s + i.price * i.qty; }, 0);
 
-  // t4 결재선
   var t4docs = [
     { id: 'd1', title: '글로컬 예산 실습장비 구입 품의 (25,000,000원)', a: '부총장', why: '1,000만원 이상이라 부총장까지예요.' },
     { id: 'd2', title: '글로컬 예산 실습 키트 구입 품의 (10,000,000원)', a: '부총장', why: '딱 1,000만원이에요. 「이상」은 1,000만원을 포함해서 부총장이에요.' },
@@ -248,7 +229,6 @@
     { id: 'd4', title: '글로컬 예산 교재 구입 품의 (9,900,000원)', a: '일반 결재선(확인 필요)', why: '1,000만원 미만은 「일반 결재선」이에요. 최종결재자가 누구인지는 확인 필요예요.' }
   ];
 
-  // t8 기자재 경로
   var t8steps = [
     { id: 'e1', label: '기자재 구입 의뢰 공문을 보내는 곳', a: '글로컬센터 → 행정지원과' },
     { id: 'e2', label: '계약을 맺는 곳', a: '행정지원과' },
@@ -257,7 +237,6 @@
   ];
   var T8OPTS = ['학과 → 글로컬센터', '글로컬센터 → 행정지원과', '행정지원과', '학과', '글로컬센터', '행정지원과 및 학과'];
 
-  // t9 기숙사비
   var t9rows = (function () {
     var r = [];
     for (var i = 1; i <= 14; i++) r.push({ role: '학생', name: '학생 ' + (i < 10 ? '0' : '') + i, status: i === 5 ? '입소 취소' : (i > 10 ? '입소 예정' : '입소') });
@@ -266,11 +245,10 @@
     r.push({ role: '직원', name: '직원 병', status: '입소(교직원 신청)' });
     return r;
   })();
-  var t9n = t9rows.filter(function (r) { return r.role === '학생' && r.status !== '입소 취소'; }).length; // 13
+  var t9n = t9rows.filter(function (r) { return r.role === '학생' && r.status !== '입소 취소'; }).length;
   var t9total = 200000 * t9n * 4;
   var t9plan = 200000 * 10 * 4;
 
-  // t10 방 이동 (4인 1실)
   var t10people = [
     { id: 'p1', name: '강사 갑', role: '강사', room: 'B동 101' },
     { id: 'p2', name: '학생 A', role: '학생', room: 'A동 201' },
@@ -283,7 +261,6 @@
   ];
   var ROOMS = ['A동 201', 'A동 202', 'B동 101', 'B동 105', '미배정'];
 
-  // t12 입사 서류
   var t12rows = [
     { id: 's1', name: '학생 A', app: true, agree: true, finger: true },
     { id: 's2', name: '학생 B', app: false, agree: true, finger: true },
@@ -296,7 +273,6 @@
   ];
   function t12missing() { return t12rows.filter(function (r) { return !(r.app && r.agree && r.finger); }).map(function (r) { return r.id; }); }
 
-  // t13 공문
   var t13initial = [
     '수신  수신자 참조',
     '(경유)',
@@ -360,8 +336,21 @@
     };
   }
   function quizSample(key) { var s = {}; Object.keys(key).forEach(function (k) { if (!key[k].pending) s[k] = key[k].a; }); return s; }
+  function pickSample(rows) { var s = {}; rows.forEach(function (r) { s[r.id] = r.a; }); return s; }
+  function quizTask(meta, key) {
+    meta.type = 'fields';
+    meta.grade = quizGrader(key);
+    meta.sample = quizSample(key);
+    return meta;
+  }
+  function expenseTask(meta, cfg, extra) {
+    meta.type = 'expense';
+    meta.cfg = cfg;
+    meta.grade = makeExpenseGrader(cfg);
+    meta.sample = expenseSample(cfg, extra);
+    return meta;
+  }
 
-  // ===== 과제 목록 =====
   var t10key = {
     q1: { a: '23:30~05:00', why: '통제 시간은 23:30~05:00이에요.' },
     q2: { a: '사감실에서 한다', why: '21:00 이후 입사신청서 작성과 지문 등록은 사감실에서 해요.' },
@@ -391,17 +380,15 @@
   };
 
   var TASKS = [
-    // ===== 지출 =====
-    { id: 't1', cat: 'expense', catName: '지출 단계', level: '쉬움', type: 'expense', rules: ['R11', 'R1', 'R13', 'R12', 'R14', 'R19'],
+    expenseTask({ id: 't1', cat: 'expense', level: '쉬움', rules: ['R11', 'R1', 'R13', 'R12', 'R14', 'R19'],
       title: '견학 버스 비용 - 학과가 직접 처리하기',
       desc: '<p>항공정비과가 <b>직접 운영하는</b> 현장견학이에요. 예산은 <b>글로컬 예산</b>이에요. 버스 <b>2대, 1대 600,000원</b>(가상 금액)을 빌렸고, 견학이 끝나 세금계산서도 받았어요.</p>' +
         '<p>학과가 직접 하는 단계를 순서대로 만들어 보세요. 단계마다 <b>처리 부서</b>도 골라요.</p>' +
         '<p class="small">견학 경비의 지급명령은 누가 하는지 아직 ' + CHECK + '이라 이번엔 빼요.</p>',
       sys: [['예산', '글로컬 예산(가상)'], ['견학 운영', '학과 직접 운영'], ['견학', '끝남', 'ok'], ['세금계산서', '받음', 'ok']],
-      cfg: c1, grade: makeExpenseGrader(c1), sample: expenseSample(c1),
-      explain: '견학 경비(버스·보험)는 글로컬 예산이라도 학과가 품의 → 원인행위 → 검수 → 지출결의를 직접 해요(6월 견학 선례). 교육원이 의뢰하고 글로컬이 결의하는 건 강사료뿐이에요. 단, 글로컬센터가 직접 운영하는 견학이면 글로컬이 처리해요. 품의는 견학 전에 끝내야 사후품의가 되지 않아요.' },
+      explain: '견학 경비(버스·보험)는 글로컬 예산이라도 학과가 품의 → 원인행위 → 검수 → 지출결의를 직접 해요(6월 견학 선례). 교육원이 의뢰하고 글로컬이 결의하는 건 강사료뿐이에요. 단, 글로컬센터가 직접 운영하는 견학이면 글로컬이 처리해요. 품의는 견학 전에 끝내야 사후품의가 되지 않아요.' }, c1),
 
-    { id: 't2', cat: 'expense', catName: '지출 단계', level: '보통', type: 'expense', rules: ['R7', 'R8', 'R9', 'R9b', 'R10'],
+    expenseTask({ id: 't2', cat: 'expense', level: '보통', rules: ['R7', 'R8', 'R9', 'R9b', 'R10'],
       title: '글로컬 강사료 - 누가 어디까지 하나',
       desc: '<p>글로컬 예산으로 외부 강사가 <b>4시간</b> 특강을 했어요(가상 단가 시간당 50,000원). 이번 4주 묶음 강의는 모두 끝났어요.</p>' +
         '<p>교육원이 하는 일과 글로컬센터가 하는 일을 나눠서, 처음부터 지급까지 문서를 만들어 보세요. 아래 질문에도 답해요.</p>',
@@ -411,11 +398,9 @@
         { id: 'docsReq', label: '글로컬센터에 함께 보내는 서류를 모두 고르세요', type: 'multi', options: [{ v: '강사료 지급신청서', t: '강사료 지급신청서' }, { v: '신분증 사본', t: '신분증 사본' }, { v: '개인정보 수집 동의서', t: '개인정보 수집 동의서' }, { v: '이력서 또는 재직증명서', t: '이력서 또는 재직증명서' }, { v: '통장사본', t: '통장사본 (확인 필요 · 채점 안 함)' }, { v: '출장명령서', t: '출장명령서' }] },
         { id: 'tax', label: '지급신청서의 세금·실지급액 칸은?', type: 'radio', options: ['0을 넣는다', '대충 계산해서 넣는다', '급여 담당이 확정할 때까지 비워 둔다'] }
       ],
-      cfg: c2, grade: makeExpenseGrader(c2),
-      sample: expenseSample(c2, { when: '그 4주 묶음 강의가 모두 끝난 뒤', docsReq: ['강사료 지급신청서', '신분증 사본', '개인정보 수집 동의서', '이력서 또는 재직증명서'], tax: '급여 담당이 확정할 때까지 비워 둔다' }),
-      explain: '글로컬 강사료에서 교육원은 ① 강사 서류 수합 ② 강의확인서 확정(검수) ③ 내부결재 ④ 「지급 및 지출 의뢰」까지 해요. 원인행위·지출결의·지급은 글로컬센터가 해요. 강의가 끝나기 전에는 의뢰하지 않아요.' },
+      explain: '글로컬 강사료에서 교육원은 ① 강사 서류 수합 ② 강의확인서 확정(검수) ③ 내부결재 ④ 「지급 및 지출 의뢰」까지 해요. 원인행위·지출결의·지급은 글로컬센터가 해요. 강의가 끝나기 전에는 의뢰하지 않아요.' }, c2, { when: '그 4주 묶음 강의가 모두 끝난 뒤', docsReq: ['강사료 지급신청서', '신분증 사본', '개인정보 수집 동의서', '이력서 또는 재직증명서'], tax: '급여 담당이 확정할 때까지 비워 둔다' }),
 
-    { id: 't3', cat: 'expense', catName: '지출 단계', level: '보통', type: 'fields', rules: ['R13', 'R17', 'R38'],
+    { id: 't3', cat: 'expense', level: '보통', type: 'fields', rules: ['R13', 'R17', 'R38'],
       title: '예산과목과 기자재 구분하기',
       desc: '<p>버스·보험의 예산과목을 고르고, 물품은 <b>기자재인지 아닌지</b> 나눠 보세요. 기준: <b>한 품목의 단가가 30만원을 넘으면 기자재</b>.</p>' +
         '<p class="small">30만원 이하 일반 물품의 정확한 예산과목 이름은 ' + CHECK + '이라 묻지 않아요.</p>',
@@ -433,19 +418,19 @@
         res.push(rule('기자재 합계', num(a.eqsum) === t3eqSum, won(t3eqSum) + ' 맞아요.', '프린터 420,000 + 공구 세트 350,000 × 2 = ' + won(t3eqSum) + '이에요. 기준은 합계가 아니라 한 품목의 단가예요.'));
         return res;
       },
-      sample: (function () { var s = {}; t3items.forEach(function (i) { s[i.id] = i.a; }); s.eqsum = t3eqSum; return s; })(),
+      sample: (function () { var s = pickSample(t3items); s.eqsum = t3eqSum; return s; })(),
       explain: '기자재 기준은 「한 품목의 단가」예요. 의자 4개 합계가 120만원이어도 1개가 30만원이라 넘지 않아요. 「넘으면」은 30만원 초과예요.' },
 
-    { id: 't4', cat: 'expense', catName: '지출 단계', level: '보통', type: 'fields', rules: ['R18', 'R19'],
+    { id: 't4', cat: 'expense', level: '보통', type: 'fields', rules: ['R18', 'R19'],
       title: '글로컬 문서 결재선 정하기',
       desc: '<p>글로컬 문서의 최종결재자를 골라 보세요.</p><ul><li>글로컬 예산 <b>1,000만원 이상</b> 사용 문서 → <b>부총장</b>까지</li><li><b>제반사항 제공</b> 문서 → <b>센터장</b>까지</li><li>1,000만원 미만 → 일반 결재선 ' + CHECK + '</li></ul>' +
         '<p class="src">근거: 학교 내부 기준(10.14. 사용자 지시, 노션 「글로컬 상신요령」) — 위임전결 규정 확인 필요</p>',
       fields: t4docs.map(function (d) { return { id: d.id, label: d.title, type: 'select', options: ['센터장', '부총장', '일반 결재선(확인 필요)'] }; }),
       grade: function (a) { a = a || {}; return t4docs.map(function (d) { return rule(d.title.split(' (')[0], a[d.id] === d.a, d.a + ' 맞아요.', '정답은 ' + d.a + '. ' + d.why); }); },
-      sample: (function () { var s = {}; t4docs.forEach(function (d) { s[d.id] = d.a; }); return s; })(),
+      sample: pickSample(t4docs),
       explain: '먼저 문서 종류(제반사항 제공인지)를 보고, 그다음 금액을 봐요. 「이상」은 경계값을 포함해요. 이 기준은 편람이 아니라 학교 내부 기준이라, 위임전결 규정으로 한 번 확인해 두면 좋아요.' },
 
-    { id: 't5', cat: 'expense', catName: '지출 단계', level: '보통', type: 'expense', rules: ['R2', 'R3', 'R4', 'R38'],
+    expenseTask({ id: 't5', cat: 'expense', level: '보통', rules: ['R2', 'R3', 'R4', 'R38'],
       title: '물품 구입 순서 (원인행위는 납품 전)',
       desc: '<p>학과 예산으로 사무용품 묶음을 사요. 합계 <b>900,000원</b>(가상), 한 품목도 30만원을 넘지 않아요. 예산은 배정돼 있어요.</p>' +
         '<p>물건 구입은 일반 지출보다 단계가 많아요. <b>계약</b>은 3천만원 이하면 생략할 수 있어요(넣어도 정답).</p>',
@@ -454,10 +439,9 @@
         { id: 'twostep', label: '이 구매는 2단계경쟁 대상인가요?', type: 'radio', options: ['그렇다', '아니다(종합쇼핑몰 다수공급자계약일 때만 해당)'] },
         { id: 'skip', label: '3천만원 이하라서 생략할 수 있는 것은?', type: 'radio', options: ['지출품의', '원인행위', '계약서 작성', '검수'] }
       ],
-      cfg: c5, grade: makeExpenseGrader(c5), sample: expenseSample(c5, { twostep: '아니다(종합쇼핑몰 다수공급자계약일 때만 해당)', skip: '계약서 작성' }),
-      explain: '물품은 품의 → (계약) → 원인행위 → 납품 → 검수 → 지출결의 → 지급명령이에요. 원인행위를 납품 뒤에 하면 사후 원인행위로 보여요. 원인행위 서류에 세금계산서·납품서를 붙이지 않도록 조심해요.' },
+      explain: '물품은 품의 → (계약) → 원인행위 → 납품 → 검수 → 지출결의 → 지급명령이에요. 원인행위를 납품 뒤에 하면 사후 원인행위로 보여요. 원인행위 서류에 세금계산서·납품서를 붙이지 않도록 조심해요.' }, c5, { twostep: '아니다(종합쇼핑몰 다수공급자계약일 때만 해당)', skip: '계약서 작성' }),
 
-    { id: 't6', cat: 'expense', catName: '지출 단계', level: '보통', type: 'expense', rules: ['R15', 'R18'],
+    expenseTask({ id: 't6', cat: 'expense', level: '보통', rules: ['R15', 'R18'],
       title: '글로컬 재료비 - 원인행위까지만',
       desc: '<p>글로컬 예산으로 실습 재료(<b>2,400,000원</b>, 가상)를 사요. 강사료가 아닌 재료비예요.</p>' +
         '<p>학과·교육원이 하는 단계만 만들어 보세요. 그다음 단계는 누가 하는지 ' + CHECK + '이에요.</p>',
@@ -466,10 +450,9 @@
         { id: 'line', label: '제반사항 제공 문서의 최종결재자는?', type: 'radio', options: ['센터장', '부총장'] },
         { id: 'next', label: '원인행위 다음의 검수·지출결의·지급은?', type: 'radio', options: ['학과가 계속 한다', '글로컬센터가 한다', '확인 필요 - 담당자에게 물어보고 기록한다'] }
       ],
-      cfg: c6, grade: makeExpenseGrader(c6), sample: expenseSample(c6, { line: '센터장', next: '확인 필요 - 담당자에게 물어보고 기록한다' }),
-      explain: '글로컬 재료비(강사료 외)는 학과·교육원이 「제반사항 제공 → 원인행위」까지만 해요(10.17. 지시). 그 뒤는 글로컬 쪽 처리로 추정되지만 확정이 아니라서, 담당자에게 확인하고 기록해요. 원인행위는 예산을 묶는 단계라 실제 돈은 지급명령 때 나가요.' },
+      explain: '글로컬 재료비(강사료 외)는 학과·교육원이 「제반사항 제공 → 원인행위」까지만 해요(10.17. 지시). 그 뒤는 글로컬 쪽 처리로 추정되지만 확정이 아니라서, 담당자에게 확인하고 기록해요. 원인행위는 예산을 묶는 단계라 실제 돈은 지급명령 때 나가요.' }, c6, { line: '센터장', next: '확인 필요 - 담당자에게 물어보고 기록한다' }),
 
-    { id: 't7', cat: 'expense', catName: '지출 단계', level: '어려움', type: 'expense', rules: ['R6', 'R5', 'R20', 'R21'],
+    expenseTask({ id: 't7', cat: 'expense', level: '어려움', rules: ['R6', 'R5', 'R20', 'R21'],
       title: '입금 전 운영비 - 품의까지만',
       desc: '<p>기숙사 운영비는 <b>외부에서 돈이 들어와야 예산이 생겨요</b>. 지금은 아직 <b>입금 전</b>이에요.</p>' +
         '<p>학생 13명 × 200,000원 × 4개월을 쓸 계획이에요. 지금 할 수 있는 단계까지만 만들어 보세요.</p>',
@@ -478,19 +461,17 @@
         { id: 'after', label: '입금을 확인하고 받는 계좌가 정해지면 그다음 순서는?', type: 'radio', options: ['지출결의 → 지급명령', '원인행위 → 검수 → 지출결의 → 지급명령', '지급명령 → 원인행위'] },
         { id: 'over', label: '원래 계획(학생 10명)보다 많이 쓰게 됐어요. 어떻게 하나요?', type: 'radio', options: ['일단 쓰고 나중에 보고한다', '지출 전에 승인을 받는다'] }
       ],
-      cfg: c7, grade: makeExpenseGrader(c7), sample: expenseSample(c7, { after: '원인행위 → 검수 → 지출결의 → 지급명령', over: '지출 전에 승인을 받는다' }),
-      explain: '원칙은 「원인행위는 현금이 아니라 예산 배정을 기준으로 한다」예요. 그런데 운영비처럼 돈이 들어와야 예산이 생기는 경우엔 입금 전엔 배정도 없으니 품의까지만 해요. 원인행위·결의·지급은 입금을 확인하고 받는 계좌가 정해진 뒤에 해요.' },
+      explain: '원칙은 「원인행위는 현금이 아니라 예산 배정을 기준으로 한다」예요. 그런데 운영비처럼 돈이 들어와야 예산이 생기는 경우엔 입금 전엔 배정도 없으니 품의까지만 해요. 원인행위·결의·지급은 입금을 확인하고 받는 계좌가 정해진 뒤에 해요.' }, c7, { after: '원인행위 → 검수 → 지출결의 → 지급명령', over: '지출 전에 승인을 받는다' }),
 
-    { id: 't8', cat: 'expense', catName: '지출 단계', level: '보통', type: 'fields', rules: ['R16', 'R17'],
+    { id: 't8', cat: 'expense', level: '보통', type: 'fields', rules: ['R16', 'R17'],
       title: '글로컬 기자재 - 누가 사고 누가 관리하나',
       desc: '<p>글로컬 예산으로 단가 200만원짜리 실습 장비 3대(가상)를 들여와요. 단가가 30만원을 넘으니 <b>기자재</b>예요.</p><p>기자재는 학과가 직접 사지 않아요. 단계마다 맡는 곳을 골라 보세요.</p>',
       fields: t8steps.map(function (s) { return { id: s.id, label: s.label, type: 'select', options: T8OPTS }; }),
       grade: function (a) { a = a || {}; return t8steps.map(function (s) { return rule(s.label, a[s.id] === s.a, s.a + ' 맞아요.', '정답은 「' + s.a + '」예요.'); }); },
-      sample: (function () { var s = {}; t8steps.forEach(function (x) { s[x.id] = x.a; }); return s; })(),
+      sample: pickSample(t8steps),
       explain: '글로컬 기자재는 글로컬센터가 행정지원과에 구입을 의뢰하고, 계약과 공사감독은 행정지원과가 해요. 들어온 뒤 관리·운영은 행정지원과와 학과가 함께 해요. 학과는 납품 때 검수 입회와 관리 대장·스티커 같은 관리를 챙겨요.' },
 
-    // ===== 숙소 =====
-    { id: 't9', cat: 'dorm', catName: '숙소 관리', level: '보통', type: 'fields', rules: ['R20', 'R21', 'R34'],
+    { id: 't9', cat: 'dorm', level: '보통', type: 'fields', rules: ['R20', 'R21', 'R34'],
       title: '기숙사비 계산하기',
       desc: '<p>아래 명단으로 기숙사비를 계산하세요. <b>200,000원 × 학생 수 × 4개월</b>. 강사·직원은 넣지 않아요(교직원으로 따로 신청하고 본인이 내요). 입소 취소한 학생도 빼요.</p>' +
         '<p>마지막 칸은 공문 금액 표기로 적어요. 예) 금113,560원(금일십일만삼천오백육십원)</p>',
@@ -513,7 +494,7 @@
       sample: { n: t9n, total: t9total, text: amountText(t9total), over: '지출 전에 승인을 받는다' },
       explain: '인원은 「학생만」 세요. 강사·직원은 교직원으로 따로 입사 신청하고 생활관비를 본인이 내요(생활관 규정 제5조①·제31조). 운영비에서 나가지 않아요.' },
 
-    { id: 't10', cat: 'dorm', catName: '숙소 관리', level: '보통', type: 'fields', rules: ['R22', 'R23'],
+    { id: 't10', cat: 'dorm', level: '보통', type: 'fields', rules: ['R22', 'R23'],
       title: '방 배정 고치기 (4인 1실)',
       desc: '<p>요청 두 가지를 배정표에 반영하세요. 방은 모두 <b>4인 1실</b>이에요. 보통 강사는 B동, 학생은 A동을 써요(예시).</p>' +
         '<ol><li>강사 갑이 소음 때문에 <b>B동 101 → B동 105</b>로 옮겨요.</li><li>신규 학생 F, G를 <b>정원이 남는 A동 방</b>에 넣어요. 한 방이 4명을 넘으면 안 돼요.</li></ol>' +
@@ -537,7 +518,7 @@
       sample: { p1: 'B동 105', p2: 'A동 201', p3: 'A동 201', p4: 'A동 201', p5: 'A동 202', p6: 'A동 202', p7: 'A동 201', p8: 'A동 202', memo: '10.19. 시끄러워 B동 105 이동, 신규 2명 A동 배정' },
       explain: '방을 바꿀 때는 ① 요청대로 고치고 ② 4인 정원을 넘지 않는지 보고 ③ 날짜와 사유를 남겨요. 교원과 학생 건물을 나누는 건 실제 운영 관행이라 규칙으로 채점하지는 않아요.' },
 
-    { id: 't11', cat: 'dorm', catName: '숙소 관리', level: '쉬움', type: 'fields', rules: ['R25', 'R26', 'R27', 'R24', 'R23'],
+    quizTask({ id: 't11', cat: 'dorm', level: '쉬움', rules: ['R25', 'R26', 'R27', 'R24', 'R23'],
       title: '기숙사 운영 규칙 퀴즈',
       desc: '<p>입소 안내에 꼭 들어가는 규칙이에요. 맞는 걸 골라 보세요.</p>',
       fields: [
@@ -546,10 +527,9 @@
         { id: 'q3', label: '3. 출입문 비밀번호 안내는?', type: 'radio', options: ['입소 공지에 적는다', '단체방에 올린다', '공지에 쓰지 않고 입소자에게 개인별로 알려 준다'] },
         { id: 'q4', label: '4. 방학 중 내부 학생이 기숙사에 머물려면?', type: 'radio', options: ['그냥 머물면 된다', '특별개관 승인이 필요하다', '사감에게 말만 하면 된다'] }
       ],
-      grade: quizGrader(t10key), sample: quizSample(t10key),
-      explain: '학생은 정해진 날짜까지 입소해요. 비밀번호처럼 보안이 필요한 건 공지문에 넣지 않는 게 기본이에요.' },
+      explain: '학생은 정해진 날짜까지 입소해요. 비밀번호처럼 보안이 필요한 건 공지문에 넣지 않는 게 기본이에요.' }, t10key),
 
-    { id: 't12', cat: 'dorm', catName: '숙소 관리', level: '쉬움', type: 'fields', rules: ['R28', 'R26'],
+    { id: 't12', cat: 'dorm', level: '쉬움', type: 'fields', rules: ['R28', 'R26'],
       title: '입사 서류 확인 · 단체방 안내',
       desc: '<p>입소하려면 <b>입사신청서, 개인정보 동의서, 지문 등록</b>이 다 있어야 해요(연습용 체크리스트). 하나라도 빠진 학생을 모두 고르고, 안내 방법도 골라 보세요.</p>',
       context: tableHtml(['이름(기호)', '입사신청서', '개인정보 동의서', '지문 등록'], t12rows.map(function (r) { return [r.name, ox(r.app), ox(r.agree), ox(r.finger)]; })),
@@ -574,8 +554,7 @@
       sample: { pick: t12missing(), cnt: t12missing().length, q1: t11key.q1.a, q2: t11key.q2.a, q3: t11key.q3.a },
       explain: '단체방에는 주민등록번호나 계좌번호 전체 같은 개인정보를 쓰지 않아요. 계좌는 은행명과 끝 네 자리만 써요.' },
 
-    // ===== 공문 =====
-    { id: 't13', cat: 'doc', catName: '공문서 기본', level: '보통', type: 'docfix', rules: ['R33', 'R34', 'R35'],
+    { id: 't13', cat: 'doc', level: '보통', type: 'docfix', rules: ['R33', 'R34', 'R35'],
       title: '틀린 공문 고치기',
       desc: '<p>아래 공문 초안의 표기 실수를 고쳐 보세요.</p><ul><li>날짜: <b>2026. 10. 5.</b> (점 다음 한 칸, 월·일 앞에 0 없음)</li><li>시각: <b>09:00</b> (24시각제, 쌍점)</li>' +
         '<li>금액: <b>금1,200,000원(금일백이십만원)</b></li><li>붙임 두 개: <b>붙임␣␣1. ○○ 1부.</b> 다음 줄 <b>「2.」를 「1.」에 맞추고</b> 마지막에만 <b>␣␣끝.</b></li></ul>' +
@@ -600,7 +579,7 @@
       sample: { text: t13answer },
       explain: '근거: 날짜·시각은 「행정업무의 운영 및 혁신에 관한 규정」 제7조제5항, 금액은 같은 규정 시행규칙 제2조제2항, 붙임·끝은 시행규칙 제4조제4항·제5항, 그리고 행정안전부 「2025 행정업무운영 편람」.' },
 
-    { id: 't14', cat: 'doc', catName: '공문서 기본', level: '쉬움', type: 'fields', rules: ['R33', 'R34', 'R35', 'R36'],
+    quizTask({ id: 't14', cat: 'doc', level: '쉬움', rules: ['R33', 'R34', 'R35', 'R36'],
       title: '공문 표기 퀴즈',
       desc: '<p>공문에 맞는 표기를 골라 보세요.</p>',
       fields: [
@@ -611,11 +590,9 @@
         { id: 'q5', label: '5. 본문이 표로 끝나고 마지막 칸까지 채웠을 때 「끝.」은?', type: 'radio', options: ['안 쓴다', '표 아래 왼쪽 기본선에서 한 글자 띄우고 「끝.」', '표 맨 위에 「끝.」'] },
         { id: 'q6', label: '6. 표를 중간까지만 채웠을 때는?', type: 'radio', options: ['표 아래에 「끝.」', '마지막으로 쓴 칸의 다음 칸에 「이하 빈칸」, 「끝.」은 쓰지 않음', '빈칸은 지우고 「끝.」'] }
       ],
-      grade: quizGrader(t14key), sample: quizSample(t14key),
-      explain: '근거: 「행정업무의 운영 및 혁신에 관한 규정」 제7조제5항(날짜·시각), 같은 규정 시행규칙 제2조제2항(금액)·제4조제4항·제5항(붙임·끝·이하 빈칸), 「2025 행정업무운영 편람」.' },
+      explain: '근거: 「행정업무의 운영 및 혁신에 관한 규정」 제7조제5항(날짜·시각), 같은 규정 시행규칙 제2조제2항(금액)·제4조제4항·제5항(붙임·끝·이하 빈칸), 「2025 행정업무운영 편람」.' }, t14key),
 
-    // ===== 일정·통합시스템 =====
-    { id: 't15', cat: 'plan', catName: '일정·통합시스템', level: '보통', type: 'fields', rules: ['R12', 'R8', 'R37'],
+    { id: 't15', cat: 'plan', level: '보통', type: 'fields', rules: ['R12', 'R8', 'R37'],
       title: '오늘 뭐부터 할까? 순서 정하기',
       desc: '<p>오늘은 <b>2026. 10. 19.(월)</b>이에요. 할 일 5개를 먼저 할 순서대로 정렬하세요(▲▼).</p>' +
         '<p>기준: 견학 품의는 <b>견학 전에</b> 끝내야 하고(사후품의 방지), 보험은 <b>견학 전날까지</b> 가입해요. 마감 없는 일은 맨 뒤.</p>',
@@ -637,7 +614,7 @@
       sample: { order: ['A', 'B', 'D', 'C', 'E'], cdate: '10.30.(금)' },
       explain: '순서는 「마감일」만 보지 말고 「앞 단계가 끝나야 다음 단계가 되는 일」을 먼저 해요. 견학은 품의 → 보험 가입 → 견학 순서라 품의가 가장 급해요. 주말 마감을 앞으로 당기는 건 실무 습관(예시)이에요.' },
 
-    { id: 't16', cat: 'plan', catName: '일정·통합시스템', level: '쉬움', type: 'fields', rules: ['R29', 'R30', 'R31', 'R32'],
+    quizTask({ id: 't16', cat: 'plan', level: '쉬움', rules: ['R29', 'R30', 'R31', 'R32'],
       title: '휴강·보강과 통합시스템',
       desc: '<p>강사료와 직접 이어지는 규칙이에요. 맞는 걸 골라 보세요.</p>',
       fields: [
@@ -648,8 +625,7 @@
         { id: 'q5', label: '5. 통합시스템에 휴보강 메뉴가 없을 때는?', type: 'radio', options: ['기록하지 않는다', '교육원 기록(스프레드시트)도 함께 남긴다'] },
         { id: 'q6', label: '6. 하루 강의가 9시간으로 잡혀 있으면?', type: 'radio', options: ['그대로 둔다', '「확인 필요」로 표시하고 확인한다'] }
       ],
-      grade: quizGrader(t16key), sample: quizSample(t16key),
-      explain: '강사료는 「실제로 한 강의」만 지급해요. 그래서 기준 기록(통합시스템)과 강의확인서가 맞아야 결의로 넘어가요.' }
+      explain: '강사료는 「실제로 한 강의」만 지급해요. 그래서 기준 기록(통합시스템)과 강의확인서가 맞아야 결의로 넘어가요.' }, t16key)
   ];
 
   var CATS = [
