@@ -118,10 +118,19 @@ async function audit(p, label) {
     }
     await p.goto(BASE + '#/help'); await p.waitForSelector('.rule-list');
     log(await p.$$eval('.rule-list .chk', a => a.length) >= 5, v.name + ' 도움말에 확인 필요 표시');
+    await p.goto(BASE + '#/task/없는과제'); await p.waitForSelector('.stats');
+    log(await p.$('.hero') !== null, v.name + ' 없는 과제 주소는 처음 화면');
+    await p.goto(BASE + '#/task/t1'); await p.waitForSelector('#clear');
+    await tap(p, '#clear');
+    log(await p.$eval('#ws', e => e.innerText).then(t => /아직 작성한 문서가 없어요/.test(t)), v.name + ' 처음부터 다시 하면 작성 문서가 비워짐');
     await p.goto(BASE + '#/'); await p.waitForSelector('.stats');
     const st = await p.$eval('.stats', e => e.innerText.replace(/\s+/g, ' '));
     log(/16 \/ 16/.test(st), v.name + ' 진행기록 저장: ' + st);
     if (SHOT !== '-' && v.name === '390x844') await p.screenshot({ path: SHOT + '06_진행기록.png' });
+    p.once('dialog', d => d.accept());
+    await tap(p, '#reset');
+    const st2 = await p.$eval('.stats', e => e.innerText.replace(/\s+/g, ' '));
+    log(/0 \/ 16/.test(st2), v.name + ' 기록 모두 지우기: ' + st2);
 
     // --- 오프라인: 서비스 워커
     if (v.name === '390x844') {

@@ -142,4 +142,21 @@ t('한글 금액', () => {
   assert(P.checkAmountText('금10,400,000원(금일천사십만원)', 10400000));
   assert(!P.checkAmountText('금10,400,000원(일천사십만원)', 10400000));
 });
+t('t10: 변경 사유가 짧으면 실패', () => {
+  const s = clone(byId('t10').sample); s.memo = '이동';
+  assert.deepStrictEqual(fails(byId('t10').grade(s)), ['변경 사유 기록']);
+});
+t('t11: 통제 시간을 틀리면 실패', () => {
+  const s = clone(byId('t11').sample); s.q1 = '22:00~06:00';
+  assert.deepStrictEqual(fails(byId('t11').grade(s)), ['1번']);
+});
+t('t15: 주말 마감을 토요일로 두면 실패', () => {
+  const s = clone(byId('t15').sample); s.cdate = '10.31.(토)';
+  assert.deepStrictEqual(fails(byId('t15').grade(s)), ['주말 마감 당기기 (예시)']);
+});
+t('분류 목록이 모든 과제를 덮음', () => {
+  const cats = {};
+  P.CATS.forEach(c => { cats[c.id] = c.name; });
+  P.TASKS.forEach(task => assert(cats[task.cat], task.id));
+});
 console.log('\n모두 통과: ' + n + '개 테스트');

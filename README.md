@@ -37,6 +37,7 @@
 ## 개발자용
 ```bash
 node tests/grader.test.js          # 채점 규칙 테스트 (외부 패키지 필요 없음)
+node tests/smoke.test.js           # 화면 파일·과제 목록 스모크
 npm i puppeteer-core               # 아이폰 화면 점검용
 python3 -m http.server 8765 &
 node tests/iphone.e2e.js http://localhost:8765/ -

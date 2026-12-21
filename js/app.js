@@ -4,16 +4,17 @@
   var P = window.PRACTICE;
   var KEY = 'hwpractice_v3';
   var app = document.getElementById('app');
-  var drafts = {}; // 과제별 작성 중인 답
+  var drafts = {};
 
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   function save(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function smooth() { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; }
   function findTask(id) { return P.TASKS.filter(function (t) { return t.id === id; })[0]; }
+  function catName(id) { var c = P.CATS.filter(function (x) { return x.id === id; })[0]; return c ? c.name : ''; }
   function today() { var d = new Date(); return d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.'; }
+  function each(root, sel, fn) { Array.prototype.forEach.call(root.querySelectorAll(sel), fn); }
 
-  // ---------- 처음 화면 ----------
   function dashboard() {
     var prog = load();
     var done = P.TASKS.filter(function (t) { return prog[t.id] && prog[t.id].best === 100; }).length;
@@ -29,7 +30,7 @@
       P.TASKS.filter(function (t) { return t.cat === c.id; }).forEach(function (t, i) {
         var p = prog[t.id];
         var badge = !p ? '<span class="badge new">안 해 봄</span>' : (p.best === 100 ? '<span class="badge ok">통과 100점</span>' : '<span class="badge try">최고 ' + p.best + '점</span>');
-        h += '<a class="card" href="#/task/' + t.id + '" data-task="' + t.id + '"><div class="card-top"><span class="lv lv-' + t.level + '">' + t.level + '</span>' + badge + '</div>' +
+        h += '<a class="card" href="#/task/' + t.id + '"><div class="card-top"><span class="lv lv-' + t.level + '">' + t.level + '</span>' + badge + '</div>' +
           '<h3>' + esc(t.title) + '</h3><p class="small">' + (p ? '시도 ' + p.attempts + '회 · 마지막 ' + p.last + '점' : '눌러서 시작') + '</p></a>';
       });
       h += '</div></section>';
@@ -42,7 +43,6 @@
     };
   }
 
-  // ---------- 도움말 ----------
   function ruleLi(id) {
     var r = P.RULES[id]; if (!r) return '';
     return '<li class="rule-li">' + (r.chk ? '<span class="chk">확인 필요</span> ' : '') + (r.ex ? '<span class="ex">예시</span> ' : '') + esc(r.t) + '<br><span class="src">근거: ' + esc(r.s) + '</span></li>';
@@ -59,14 +59,13 @@
     window.scrollTo(0, 0);
   }
 
-  // ---------- 과제 화면 ----------
   function taskView(id) {
     var t = findTask(id);
     if (!t) { location.hash = '#/'; return; }
     if (!drafts[id]) drafts[id] = initDraft(t);
     var idx = P.TASKS.indexOf(t);
     var h = '<a href="#/" class="back">← 처음으로</a>' +
-      '<section class="panel"><div class="card-top"><span class="tag">' + t.catName + '</span><span class="lv lv-' + t.level + '">' + t.level + '</span></div>' +
+      '<section class="panel"><div class="card-top"><span class="tag">' + catName(t.cat) + '</span><span class="lv lv-' + t.level + '">' + t.level + '</span></div>' +
       '<h1>' + (idx + 1) + '. ' + esc(t.title) + '</h1><div class="desc">' + t.desc + '</div>' +
       (t.rules ? '<details class="basis"><summary>📌 이 과제의 근거 규칙 ' + t.rules.length + '개</summary><ul class="rule-list">' + t.rules.map(ruleLi).join('') + '</ul></details>' : '') +
       (t.context ? '<div class="context">' + t.context + '</div>' : '') + '</section>' +
@@ -107,7 +106,6 @@
     return (ph ? '<option value="">' + ph + '</option>' : '') + list.map(function (o) { return '<option' + (o === sel ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('');
   }
 
-  // --- 가상 통합정보시스템 ---
   function renderExpense(t, ws) {
     var d = drafts[t.id];
     var h = '<div class="sys"><div class="sys-top"><b>가상 통합정보시스템</b><span>연습용 · 실제 시스템 아님</span></div>' +
@@ -137,13 +135,12 @@
       var m2 = document.getElementById('f-msg'); m2.textContent = '「' + x.type + '」(' + x.dept + ') 문서를 등록했어요.'; m2.className = 'msg good';
       document.getElementById('f-dept').value = x.dept; document.getElementById('f-cat').value = x.category; document.getElementById('f-amt').value = x.amount;
     };
-    Array.prototype.forEach.call(ws.querySelectorAll('[data-del]'), function (b) {
+    each(ws, '[data-del]', function (b) {
       b.onclick = function () { d.docs.splice(Number(b.getAttribute('data-del')), 1); renderExpense(t, ws); };
     });
   }
   function val(id) { return document.getElementById(id).value; }
 
-  // --- 공문 고치기 ---
   function renderDocfix(t, ws) {
     var d = drafts[t.id];
     ws.innerHTML = '<div class="doc"><div class="doc-head">국립○○대학교 (가상 공문 · 연습용)</div><textarea id="doc-text" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" rows="14" aria-label="공문 초안">' + esc(d.text) + '</textarea></div>' +
@@ -158,7 +155,6 @@
     };
   }
 
-  // --- 일반 입력 ---
   function renderFields(t, ws) {
     var d = drafts[t.id];
     var h = '<div class="fields">';
@@ -182,20 +178,20 @@
       h += '</div>';
     });
     ws.innerHTML = h + '</div>';
-    Array.prototype.forEach.call(ws.querySelectorAll('[data-id]'), function (el) {
+    each(ws, '[data-id]', function (el) {
       var ev = el.tagName === 'SELECT' ? 'onchange' : 'oninput';
       el[ev] = function () { d[el.getAttribute('data-id')] = el.value; };
     });
-    Array.prototype.forEach.call(ws.querySelectorAll('[data-radio]'), function (el) {
+    each(ws, '[data-radio]', function (el) {
       el.onchange = function () { var f = fieldOf(t, el.getAttribute('data-radio')); d[f.id] = f.options[Number(el.getAttribute('data-v'))]; };
     });
-    Array.prototype.forEach.call(ws.querySelectorAll('[data-multi]'), function (el) {
+    each(ws, '[data-multi]', function (el) {
       el.onchange = function () {
         var id = el.getAttribute('data-multi');
         d[id] = Array.prototype.filter.call(ws.querySelectorAll('[data-multi="' + id + '"]'), function (c) { return c.checked; }).map(function (c) { return c.value; });
       };
     });
-    Array.prototype.forEach.call(ws.querySelectorAll('[data-up],[data-down]'), function (b) {
+    each(ws, '[data-up],[data-down]', function (b) {
       b.onclick = function () {
         var fid = b.closest('.field').getAttribute('data-f');
         var arr = d[fid];
@@ -209,7 +205,6 @@
   }
   function fieldOf(t, id) { return t.fields.filter(function (f) { return f.id === id; })[0]; }
 
-  // ---------- 채점 ----------
   function submit(t) {
     var ans = JSON.parse(JSON.stringify(drafts[t.id]));
     var results = t.grade(ans);
@@ -271,7 +266,6 @@
     }
   });
 
-  // ---------- 길 찾기 ----------
   function route() {
     var h = location.hash || '#/';
     var m = h.match(/^#\/task\/(\w+)/);
@@ -282,7 +276,6 @@
   window.addEventListener('hashchange', route);
   var ver = document.getElementById('ver'); if (ver) ver.textContent = '(' + P.VERSION + ')';
   route();
-  // 버전 확인 후 강제 갱신(캐시 무시). 원격 version.json 과 로컬이 다르면 저장본을 지우고 다시 연다.
   var APP_VERSION = 'v03r2';
   function forceRefreshIfStale() {
     return fetch('./version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
@@ -313,7 +306,6 @@
     }).catch(function () {});
   }
   forceRefreshIfStale();
-  // 홈 화면에 추가했을 때 오프라인으로 열리게 (http/https에서만)
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js').then(function (reg) { return reg.update(); }).catch(function () {});
